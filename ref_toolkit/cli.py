@@ -4,28 +4,26 @@ from .sim.neuromorphic_diagram import compute_critical_g_rel
 import json
 from typing import Any
 
-
-@click.group()
-def main() -> None:
-    """Helios command-line interface."""
-    pass
-
-@main.command('fpe')
+@click.command()
 @click.option('--out', default='fpe_evolution.png', help='Output filename for the FPE figure')
 @click.option('--mode', default='demo', type=click.Choice(['demo','hierarchical','uniform']), help='Which preset to run')
-def fpe(out: str, mode: str) -> None:
+@click.option('--omega', type=float, default=None, help='Natural frequency')
+@click.option('--g_rel', type=float, default=None, help='Relative coupling strength')
+@click.option('--gamma', type=float, default=None, help='Damping coefficient')
+@click.option('--sigma', type=float, default=None, help='Noise strength')
+def fpe_main(out: str, mode: str, omega: float, g_rel: float, gamma: float, sigma: float) -> None:
     """Run the Fokker-Planck analysis and save a figure."""
     try:
-        run_fpe_analysis(out, mode=mode)
+        run_fpe_analysis(out, mode=mode, omega=omega, g_rel=g_rel, gamma=gamma, sigma=sigma)
         click.echo(f'FPE analysis complete — saved {out}')
     except Exception as e:
         click.echo(f'Error in FPE analysis: {e}', err=True)
         raise click.Abort()
 
-@main.command('sim')
+@click.command()
 @click.option('--chip', default='dynapse-se2', help='Neuromorphic chip model')
 @click.option('--out', default='phase_diagram.json', help='Output filename for the phase diagram JSON')
-def sim(chip: str, out: str) -> None:
+def sim_main(chip: str, out: str) -> None:
     """Run the neuromorphic phase diagram simulation and save results."""
     try:
         alpha, gcrit = compute_critical_g_rel()
@@ -41,6 +39,3 @@ def sim(chip: str, out: str) -> None:
     except Exception as e:
         click.echo(f'Error in simulation: {e}', err=True)
         raise click.Abort()
-
-if __name__ == '__main__':
-    main()

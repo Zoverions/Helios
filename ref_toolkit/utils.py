@@ -3,7 +3,7 @@ from typing import Tuple
 
 def normalize_pdf(pdf: np.ndarray, x: np.ndarray) -> np.ndarray:
     """Normalize a PDF defined on grid x."""
-    area = np.trapz(pdf, x)
+    area = np.trapezoid(pdf, x)
     if area <= 0:
         raise ValueError('non-positive area in pdf normalization')
     return pdf / area
