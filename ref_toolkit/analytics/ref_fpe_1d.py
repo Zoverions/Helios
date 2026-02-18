@@ -38,6 +38,8 @@ def fpe_rhs_stable(t: float, P: np.ndarray, phi_grid: np.ndarray, omega: float, 
 
 
 def solve_fpe(phi_grid: np.ndarray, P0: np.ndarray, omega: float, g_rel: float, gamma: float, sigma: float, t_span: Tuple[float, float] = (0, 20)) -> np.ndarray:
+    if sigma <= 1e-9:
+        raise RuntimeError(f"Sigma too small or zero: {sigma}")
     sol = solve_ivp(
         fun=lambda t, y: fpe_rhs_stable(t, y, phi_grid, omega, g_rel, gamma, sigma),
         t_span=t_span,
@@ -56,31 +58,43 @@ def solve_fpe(phi_grid: np.ndarray, P0: np.ndarray, omega: float, g_rel: float, 
 
 
 def compute_stats(phi_grid: np.ndarray, P: np.ndarray) -> Tuple[float, float]:
-    mean = np.trapz(phi_grid * P, phi_grid)
-    var = np.trapz(P * (phi_grid - mean)**2, phi_grid)
+    mean = np.trapezoid(phi_grid * P, phi_grid)
+    var = np.trapezoid(P * (phi_grid - mean)**2, phi_grid)
     std = np.sqrt(var)
     return mean, std
 
 
-def run_fpe_analysis(out_file: str = 'fpe_evolution.png', mode: str = 'demo') -> Dict[str, Any]:
+def run_fpe_analysis(
+    out_file: str = 'fpe_evolution.png',
+    mode: str = 'demo',
+    omega: float = None,
+    g_rel: float = None,
+    gamma: float = None,
+    sigma: float = None
+) -> Dict[str, Any]:
     phi_grid = np.linspace(0.01, 2.0, 200)
     P0 = np.exp(-((phi_grid - 1.0)**2) / (2 * 0.1**2))
-    P0 /= np.trapz(P0, phi_grid)
+    P0 /= np.trapezoid(P0, phi_grid)
 
-    if mode == 'hierarchical':
-        omega, g_rel, gamma, sigma = 1.0, 0.5, 0.1, 0.02
-    elif mode == 'uniform':
-        omega, g_rel, gamma, sigma = 1.0, 0.0, 0.1, 0.02
-    else:
-        # demo toggles between both and overlays
-        omega, g_rel, gamma, sigma = 1.0, 0.5, 0.1, 0.02
+    # Defaults
+    omega_def, g_rel_def, gamma_def, sigma_def = 1.0, 0.5, 0.1, 0.02
 
-    P_final = solve_fpe(phi_grid, P0, omega, g_rel, gamma, sigma)
+    if mode == 'uniform':
+        g_rel_def = 0.0
+
+    # Override defaults if provided
+    omega_val = omega if omega is not None else omega_def
+    g_rel_val = g_rel if g_rel is not None else g_rel_def
+    gamma_val = gamma if gamma is not None else gamma_def
+    sigma_val = sigma if sigma is not None else sigma_def
+
+    P_final = solve_fpe(phi_grid, P0, omega_val, g_rel_val, gamma_val, sigma_val)
     mean, std = compute_stats(phi_grid, P_final)
 
     # If demo, also compute uniform for comparison
     if mode == 'demo':
-        P_uni = solve_fpe(phi_grid, P0, 1.0, 0.0, gamma, sigma)
+        # Use computed values
+        P_uni = solve_fpe(phi_grid, P0, 1.0, 0.0, gamma_val, sigma_val)
         mean_u, std_u = compute_stats(phi_grid, P_uni)
 
     plt.figure(figsize=(8, 6))
