@@ -2,6 +2,8 @@
 
 Helios is the companion toolkit for the Resonant Entropy Field (REF) project. It reproduces the 1D Fokker-Planck figure, provides a neuromorphic phase-diagram stub, and includes a small CLI.
 
+> **Status:** Numerical research toolkit. The neuromorphic component is a stub, and generated figures are not empirical or clinical validation. See [`PORTFOLIO_STATUS.md`](PORTFOLIO_STATUS.md).
+
 ## Installation
 
 ```bash
